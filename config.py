@@ -1,17 +1,17 @@
 """Жоба конфигурациясы — .env файлынан оқиды."""
 
-from pydantic_settings import BaseSettings
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+psycopg://catalog_app:change-me@localhost:5432/course_catalog"
-    sql_echo: bool = False
-    # GraphQL introspection-ды басқару: өндірісте False, дамытуда True
-    graphql_introspection: bool = True
+    model_config = SettingsConfigDict(env_file=".env")
 
-    class Config:
-        env_file = ".env"
-        extra = "ignore"
+    database_url: str
+    secret_key: str = Field(min_length=32)
+    access_token_minutes: int = 15
+    sql_echo: bool = False
+    graphql_introspection: bool = True
 
 
 settings = Settings()

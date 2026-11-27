@@ -3,4 +3,7 @@ sqlalchemy
 psycopg[binary]
 alembic
 pydantic-settings
+pydantic[email]
 strawberry-graphql[fastapi]
+pyjwt
+pwdlib[argon2]

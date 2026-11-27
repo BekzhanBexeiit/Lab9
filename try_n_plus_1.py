@@ -1,19 +1,19 @@
-"""N+1 мәселесін байқайтын скрипт (Steps 5-6).
-
-DataLoader-лардан БҰРЫН (Step 5):
-  3 студент:  7 SQL сұраныс
-  20 студент: 27 SQL сұраныс
-
-DataLoader-лардан КЕЙІН (Step 6):
-  3 студент:  3 SQL сұраныс
-  20 студент: 3 SQL сұраныс
-
-X-SQL-Queries хедерін counter.py middleware орнатады.
+"""N+1 мәселесін тексеру — DataLoader арқылы шешілген.
+students сұранысы енді тек әкімшіге арналған: токен жіберіледі.
+Lab 9-да SQL queries: 4 (DataLoader-дан + get_optional_user-дан 1 қосылды).
 """
 
 import httpx
 
-URL = "http://localhost:8000/graphql"
+BASE = "http://localhost:8000"
+URL = BASE + "/graphql"
+
+# students сұранысы тек әкімшіге арналған
+login = httpx.post(
+    f"{BASE}/auth/login",
+    data={"username": "admin@example.com", "password": "admin-demo-password"},
+)
+HEADERS = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 QUERIES = [
     (
@@ -22,13 +22,16 @@ QUERIES = [
     ),
     (
         "enrollments → course, student",
-        "{ enrollments { id course { title } student { name } } }",
+        "{ enrollments { course { title } student { name } } }",
     ),
 ]
 
 for title, query in QUERIES:
-    response = httpx.post(URL, json={"query": query})
-    response.raise_for_status()
-    rows = len(next(iter(response.json()["data"].values())))
-    queries = response.headers["x-sql-queries"]
-    print(f"{title:<34} rows: {rows:<3} SQL queries: {queries}")
+    response = httpx.post(URL, json={"query": query}, headers=HEADERS)
+    data = response.json()["data"]
+    if "students" in data:
+        rows = len(data["students"])
+    else:
+        rows = len(data["enrollments"])
+    sql = int(response.headers.get("x-sql-queries", 0))
+    print(f"{title:<40} rows: {rows}   SQL queries: {sql}")

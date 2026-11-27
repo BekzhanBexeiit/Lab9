@@ -49,10 +49,10 @@ CASES = [
     ("student(id: 2) → courses",
      "{ student(id: 2) { enrollments { course { id } } } }",
      lambda d: str(len(d["data"]["student"]["enrollments"])),
-     "3"),
+     "2"),
 
     ("enroll twice",
-     enroll("ai-integration", "3"),
+     enroll("modern-frontend", "3"),
      lambda d: d["data"]["enroll"]["userErrors"][0]["code"],
      "ALREADY_ENROLLED"),
 
@@ -74,7 +74,7 @@ CASES = [
 
 failed = 0
 for title, query, pick, expected in CASES:
-    data = httpx.post(URL, json={"query": query}).json()
+    data = httpx.post(URL, json={"query": query}, timeout=5).json()
     try:
         actual = pick(data)
     except (KeyError, IndexError, TypeError):

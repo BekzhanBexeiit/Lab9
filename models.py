@@ -5,17 +5,19 @@ from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
+    Identity,
     Integer,
     MetaData,
     String,
     func,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # naming_convention — constraint атауларын тұрақты етеді
-# (services.py-дағы CONSTRAINT_ERRORS кілттері осыдан шығады)
 convention = {
     "ix": "ix_%(column_0_label)s",
     "uq": "%(table_name)s_%(column_0_name)s_key",
@@ -73,3 +75,25 @@ class Enrollment(Base):
 
     course: Mapped["Course"] = relationship("Course", back_populates="enrollments")
     student: Mapped["Student"] = relationship("Student", back_populates="enrollments")
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("role IN ('student', 'admin')", name="role"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), primary_key=True
+    )
+    email: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    role: Mapped[str] = mapped_column(
+        String, nullable=False, server_default=text("'student'")
+    )
+    student_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("students.id", ondelete="SET NULL"),
+        unique=True,
+        nullable=True,
+    )

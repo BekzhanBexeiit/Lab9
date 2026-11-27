@@ -5,7 +5,18 @@ from datetime import datetime
 from pydantic import BaseModel, EmailStr, field_validator
 
 
-# ── Course ──────────────────────────────────────────────────────────────────
+def _camel(s: str) -> str:
+    parts = s.split("_")
+    return parts[0] + "".join(w.capitalize() for w in parts[1:])
+
+
+class CamelModel(BaseModel):
+    model_config = {
+        "from_attributes": True,
+        "populate_by_name": True,
+        "alias_generator": _camel,
+    }
+
 
 class CourseOut(BaseModel):
     id: str
@@ -15,11 +26,8 @@ class CourseOut(BaseModel):
     is_elective: bool
     likes: int
     level: str
-
     model_config = {"from_attributes": True}
 
-
-# ── Student ──────────────────────────────────────────────────────────────────
 
 class StudentIn(BaseModel):
     name: str
@@ -37,43 +45,22 @@ class StudentOut(BaseModel):
     id: int
     name: str
     email: str
-
     model_config = {"from_attributes": True}
 
 
-# ── Enrollment ───────────────────────────────────────────────────────────────
-
-class EnrollmentIn(BaseModel):
-    # JSON-да courseId / studentId болып келеді (camelCase),
-    # alias арқылы екі нұсқаны да қабылдаймыз
+class EnrollmentIn(CamelModel):
     course_id: str
     student_id: int
 
-    model_config = {
-        "populate_by_name": True,
-        "alias_generator": lambda s: "".join(
-            w.capitalize() if i else w for i, w in enumerate(s.split("_"))
-        ),
-    }
 
-
-class EnrollmentOut(BaseModel):
+class EnrollmentOut(CamelModel):
     id: int
     course_id: str
     student_id: int
     enrolled_at: datetime
 
-    model_config = {
-        "from_attributes": True,
-        "populate_by_name": True,
-        "alias_generator": lambda s: "".join(
-            w.capitalize() if i else w for i, w in enumerate(s.split("_"))
-        ),
-    }
 
-
-class EnrollmentDetail(BaseModel):
-    """GET /enrollments үшін JOIN нәтижесі — camelCase JSON шығарады."""
+class EnrollmentDetail(CamelModel):
     id: int
     course_id: str
     student_id: int
@@ -81,10 +68,16 @@ class EnrollmentDetail(BaseModel):
     course_title: str
     student_name: str
 
-    model_config = {
-        "from_attributes": True,
-        "populate_by_name": True,
-        "alias_generator": lambda s: "".join(
-            w.capitalize() if i else w for i, w in enumerate(s.split("_"))
-        ),
-    }
+
+class Token(BaseModel):
+    """RFC 6749 форматы — snake_case, camelCase ережесіне ерекшелік."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserOut(CamelModel):
+    id: int
+    email: EmailStr
+    role: str
+    student_id: int | None
